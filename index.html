@@ -1,0 +1,413 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlowLobo Music Ultra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&display=swap');
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #050505;
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: 0;
+        }
+
+        .brand-gradient {
+            background: linear-gradient(135deg, #a855f7 0%, #6b21a8 100%);
+        }
+
+        /* Contenedor de letras con scroll suave */
+        #lyrics-container {
+            mask-image: linear-gradient(to bottom, transparent, black 15%, black 85%, transparent);
+            scrollbar-width: none;
+            scroll-behavior: smooth;
+        }
+        #lyrics-container::-webkit-scrollbar { display: none; }
+
+        .lyric-line {
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.2);
+            font-weight: 800;
+            padding: 12px 0;
+            cursor: pointer;
+            line-height: 1.2;
+        }
+
+        .lyric-line.active {
+            color: white;
+            transform: scale(1.1);
+            text-shadow: 0 0 20px rgba(168, 85, 247, 0.7);
+        }
+
+        /* Paneles con desenfoque */
+        .glass {
+            background: rgba(15, 15, 15, 0.85);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Estilo de la barra de progreso */
+        input[type=range] {
+            @apply accent-purple-500 cursor-pointer;
+        }
+
+        .btn-action {
+            @apply flex flex-col items-center justify-center p-2 rounded-xl transition-all active:scale-90 bg-white/5;
+        }
+        .btn-action.active { @apply bg-purple-600/40 text-purple-400 border border-purple-500/50; }
+
+        /* Lista de reproducción */
+        .playlist-item {
+            @apply p-4 rounded-xl flex items-center gap-4 cursor-pointer transition-all border border-transparent;
+        }
+        .playlist-item:hover { @apply bg-white/5; }
+        .playlist-item.active { @apply bg-purple-600/20 border-purple-500/30; }
+    </style>
+</head>
+<body>
+
+    <!-- NAVEGACIÓN SUPERIOR -->
+    <header class="p-4 flex justify-between items-center bg-zinc-950 border-b border-white/5 z-50">
+        <div class="flex items-center gap-3">
+            <div class="brand-gradient px-3 py-1.5 rounded-lg text-center flex flex-col shadow-lg shadow-purple-950/20">
+                <span class="text-[10px] font-black uppercase leading-none">FlowLobo</span>
+                <span class="text-[7px] font-bold opacity-80 uppercase tracking-tighter">Music Ultra</span>
+            </div>
+            <button id="bt-toggle" class="w-9 h-9 rounded-lg bg-zinc-900 flex items-center justify-center hover:bg-zinc-800 transition-colors">
+                <i id="bt-icon" class="fab fa-bluetooth-b text-zinc-600"></i>
+            </button>
+        </div>
+        
+        <button onclick="document.getElementById('hidden-input').click()" class="bg-purple-600 hover:bg-purple-500 px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all">
+            <i class="fas fa-plus-circle mr-2"></i> Añadir Música
+        </button>
+    </header>
+
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        
+        <!-- VISOR DE VIDEO -->
+        <div id="video-stage" class="w-full bg-black flex items-center justify-center relative transition-all duration-500 h-0 overflow-hidden">
+            <video id="main-player" class="max-w-full max-h-full" playsinline></video>
+            <button onclick="toggleVideo(false)" class="absolute top-4 right-4 bg-black/60 p-2 rounded-full hover:bg-red-500/40 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- SECCIÓN DE LETRAS -->
+        <section class="flex-1 flex flex-col overflow-hidden">
+            <!-- Barra de Herramientas -->
+            <div class="p-2 grid grid-cols-4 gap-2 glass z-10">
+                <div class="btn-action col-span-1">
+                    <span class="text-[7px] font-black text-zinc-500 uppercase mb-1">Zoom</span>
+                    <input type="range" id="zoom-control" min="1.5" max="5" step="0.1" value="2.5" class="w-full">
+                </div>
+                <button id="scroll-btn" class="btn-action active">
+                    <i class="fas fa-magic text-xs"></i>
+                    <span class="text-[7px] font-black uppercase mt-1">Auto-Scroll</span>
+                </button>
+                <button id="ai-btn" class="btn-action text-purple-400">
+                    <i class="fas fa-brain text-xs"></i>
+                    <span class="text-[7px] font-black uppercase mt-1">IA Sync</span>
+                </button>
+                <button id="lib-btn" class="btn-action">
+                    <i class="fas fa-layer-group text-xs"></i>
+                    <span class="text-[7px] font-black uppercase mt-1">Biblioteca</span>
+                </button>
+            </div>
+
+            <!-- Contenedor de Letras -->
+            <div id="lyrics-container" class="flex-1 overflow-y-auto px-6 py-40 text-center">
+                <div id="lyrics-content" class="max-w-2xl mx-auto space-y-2">
+                    <div class="py-20 opacity-20">
+                        <i class="fas fa-compact-disc text-6xl animate-spin-slow mb-6 block"></i>
+                        <h2 class="text-3xl font-black italic">FlowLobo Studio</h2>
+                        <p class="text-sm">Importa tus archivos para comenzar la experiencia</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTROLES DE REPRODUCCIÓN -->
+        <footer class="p-6 glass border-t border-white/10">
+            <!-- Barra de Progreso Principal -->
+            <div class="flex items-center gap-4 mb-4">
+                <span id="time-current" class="text-[10px] font-mono text-zinc-500 w-10">00:00</span>
+                <input type="range" id="seek-bar" min="0" value="0" step="0.1" class="flex-1">
+                <span id="time-total" class="text-[10px] font-mono text-zinc-500 w-10 text-right">00:00</span>
+            </div>
+
+            <div class="flex items-center justify-between">
+                <div class="hidden lg:block flex-1 overflow-hidden">
+                    <h4 id="track-title" class="text-sm font-black truncate">Esperando música...</h4>
+                    <p id="bt-label" class="text-[8px] text-zinc-600 font-black uppercase tracking-widest">Audio Local</p>
+                </div>
+
+                <div class="flex items-center gap-6">
+                    <button id="repeat-btn" class="text-zinc-600 hover:text-purple-500 transition-colors"><i class="fas fa-redo"></i></button>
+                    <button id="prev-btn" class="text-zinc-400 text-xl"><i class="fas fa-step-backward"></i></button>
+                    <button id="play-btn" class="w-14 h-14 bg-white text-black rounded-full flex items-center justify-center text-xl shadow-xl active:scale-90 transition-transform">
+                        <i id="play-icon" class="fas fa-play translate-x-0.5"></i>
+                    </button>
+                    <button id="next-btn" class="text-zinc-400 text-xl"><i class="fas fa-step-forward"></i></button>
+                    <button id="shuffle-btn" class="text-zinc-600 hover:text-purple-500 transition-colors"><i class="fas fa-random"></i></button>
+                </div>
+
+                <div class="hidden lg:flex flex-1 justify-end items-center gap-3">
+                    <i class="fas fa-volume-down text-zinc-700"></i>
+                    <input type="range" id="vol-control" min="0" max="1" step="0.01" value="0.8" class="w-20">
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <!-- PANEL DE BIBLIOTECA -->
+    <div id="library-modal" class="fixed inset-0 bg-black/95 z-[100] translate-y-full transition-transform duration-500 flex flex-col">
+        <div class="p-6 flex justify-between items-center border-b border-white/5">
+            <h3 class="text-xl font-black uppercase tracking-tighter italic">Biblioteca <span class="text-purple-500">FlowLobo</span></h3>
+            <button id="close-lib" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="playlist-render" class="flex-1 overflow-y-auto p-4 space-y-1">
+            <!-- Archivos cargados -->
+        </div>
+    </div>
+
+    <!-- PANTALLA DE CARGA IA -->
+    <div id="ia-overlay" class="hidden fixed inset-0 bg-black/90 z-[200] flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-purple-500/20 border-t-purple-500 rounded-full animate-spin mb-6"></div>
+        <p class="text-[10px] font-black uppercase tracking-[0.5em] text-white">Generando Sincronización IA...</p>
+    </div>
+
+    <input type="file" id="hidden-input" multiple accept="audio/*,video/*" class="hidden">
+    <div id="toast" class="fixed bottom-32 left-1/2 -translate-x-1/2 px-6 py-2 bg-purple-600 text-white text-[10px] font-black rounded-full opacity-0 transition-all z-[300] pointer-events-none"></div>
+
+    <script>
+        const apiKey = "";
+        const player = document.getElementById('main-player');
+        const fileInput = document.getElementById('hidden-input');
+        
+        let playlist = [];
+        let currentIndex = -1;
+        let isAutoScroll = true;
+        let isRepeating = false;
+        let lyrics = [];
+
+        // --- FUNCIONES CORE ---
+
+        function notify(text) {
+            const t = document.getElementById('toast');
+            t.innerText = text;
+            t.classList.add('opacity-100', '-translate-y-2');
+            setTimeout(() => t.classList.remove('opacity-100', '-translate-y-2'), 3000);
+        }
+
+        // Bluetooth
+        document.getElementById('bt-toggle').onclick = async () => {
+            try {
+                const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+                document.getElementById('bt-icon').classList.replace('text-zinc-600', 'text-blue-500');
+                document.getElementById('bt-label').innerText = `Bluetooth: ${device.name || 'Conectado'}`;
+                notify("DISPOSITIVO CONECTADO");
+            } catch (e) { notify("BLUETOOTH NO DISPONIBLE"); }
+        };
+
+        // Carga de Archivos Optimizada (Evita el trabado)
+        fileInput.onchange = async (e) => {
+            const files = Array.from(e.target.files);
+            if (files.length === 0) return;
+
+            // Procesar archivos uno por uno para no saturar el hilo principal
+            for (const file of files) {
+                const isVideo = file.type.startsWith('video');
+                playlist.push({
+                    name: file.name.replace(/\.[^/.]+$/, ""),
+                    url: URL.createObjectURL(file),
+                    type: isVideo ? 'VIDEO' : 'AUDIO'
+                });
+            }
+
+            renderPlaylist();
+            if (currentIndex === -1) playAt(0);
+            notify(`${files.length} ARCHIVOS CARGADOS`);
+            fileInput.value = ""; // Reset para permitir cargar los mismos archivos
+        };
+
+        function renderPlaylist() {
+            const container = document.getElementById('playlist-render');
+            container.innerHTML = '';
+            playlist.forEach((item, i) => {
+                const div = document.createElement('div');
+                div.className = `playlist-item ${currentIndex === i ? 'active' : ''}`;
+                div.onclick = () => { playAt(i); toggleLibrary(false); };
+                div.innerHTML = `
+                    <div class="w-10 h-10 bg-zinc-900 rounded-lg flex items-center justify-center text-zinc-600">
+                        <i class="fas ${item.type === 'VIDEO' ? 'fa-video' : 'fa-music'}"></i>
+                    </div>
+                    <div class="flex-1 overflow-hidden">
+                        <p class="font-bold text-sm truncate ${currentIndex === i ? 'text-purple-400' : ''}">${item.name}</p>
+                        <p class="text-[8px] font-black text-zinc-600 uppercase">${item.type}</p>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function playAt(index) {
+            if (!playlist[index]) return;
+            currentIndex = index;
+            const item = playlist[index];
+            
+            player.src = item.url;
+            document.getElementById('track-title').innerText = item.name;
+            
+            // Ajustar visor de video
+            toggleVideo(item.type === 'VIDEO');
+
+            player.play().catch(() => notify("ERROR AL REPRODUCIR"));
+            updatePlayIcon(true);
+            renderPlaylist();
+            lyrics = []; // Reset letras
+            renderLyrics();
+        }
+
+        function toggleVideo(show) {
+            document.getElementById('video-stage').style.height = show ? '40vh' : '0';
+        }
+
+        // --- MOTOR DE IA ---
+
+        async function syncLyricsIA() {
+            if (currentIndex === -1) return notify("CARGA MÚSICA PRIMERO");
+            
+            document.getElementById('ia-overlay').classList.remove('hidden');
+            const songName = playlist[currentIndex].name;
+            
+            const prompt = `Genera la letra de la canción "${songName}" en un JSON puro con este formato: {"lyrics":[{"time": segundos, "text": "letra"}]}. Asegúrate de que los tiempos sean coherentes. Sin introducciones.`;
+            
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: { responseMimeType: "application/json" }
+                    })
+                });
+                const data = await res.json();
+                const json = JSON.parse(data.candidates[0].content.parts[0].text);
+                lyrics = json.lyrics;
+                renderLyrics();
+                notify("SINCRONIZACIÓN IA LISTA");
+            } catch (e) {
+                notify("ERROR EN IA");
+            } finally {
+                document.getElementById('ia-overlay').classList.add('hidden');
+            }
+        }
+
+        function renderLyrics() {
+            const container = document.getElementById('lyrics-content');
+            container.innerHTML = '';
+            
+            if (lyrics.length === 0) {
+                container.innerHTML = '<div class="py-20 opacity-20 font-black italic">Usa IA Sync para obtener la letra</div>';
+                return;
+            }
+
+            lyrics.forEach(line => {
+                const p = document.createElement('p');
+                p.className = 'lyric-line text-3xl md:text-5xl';
+                p.style.fontSize = `${document.getElementById('zoom-control').value}rem`;
+                p.dataset.time = line.time;
+                p.innerText = line.text;
+                p.onclick = () => player.currentTime = line.time;
+                container.appendChild(p);
+            });
+        }
+
+        // --- CONTROLES Y EVENTOS ---
+
+        function updatePlayIcon(playing) {
+            document.getElementById('play-icon').className = playing ? 'fas fa-pause' : 'fas fa-play translate-x-0.5';
+        }
+
+        document.getElementById('play-btn').onclick = () => {
+            if (player.paused) { player.play(); updatePlayIcon(true); }
+            else { player.pause(); updatePlayIcon(false); }
+        };
+
+        player.ontimeupdate = () => {
+            const seek = document.getElementById('seek-bar');
+            seek.max = player.duration || 0;
+            seek.value = player.currentTime;
+            
+            document.getElementById('time-current').innerText = formatTime(player.currentTime);
+            if (player.duration) document.getElementById('time-total').innerText = formatTime(player.duration);
+
+            // Sincronización visual de letras
+            const lines = document.querySelectorAll('.lyric-line');
+            lines.forEach((line, i) => {
+                const time = parseFloat(line.dataset.time);
+                const nextTime = lines[i+1] ? parseFloat(lines[i+1].dataset.time) : Infinity;
+                
+                if (player.currentTime >= time && player.currentTime < nextTime) {
+                    if (!line.classList.contains('active')) {
+                        line.classList.add('active');
+                        if (isAutoScroll) line.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    line.classList.remove('active');
+                }
+            });
+        };
+
+        document.getElementById('seek-bar').oninput = (e) => player.currentTime = e.target.value;
+        document.getElementById('vol-control').oninput = (e) => player.volume = e.target.value;
+        
+        document.getElementById('zoom-control').oninput = (e) => {
+            document.querySelectorAll('.lyric-line').forEach(l => l.style.fontSize = `${e.target.value}rem`);
+        };
+
+        document.getElementById('scroll-btn').onclick = () => {
+            isAutoScroll = !isAutoScroll;
+            document.getElementById('scroll-btn').classList.toggle('active', isAutoScroll);
+        };
+
+        document.getElementById('repeat-btn').onclick = () => {
+            isRepeating = !isRepeating;
+            document.getElementById('repeat-btn').classList.toggle('text-purple-500', isRepeating);
+            notify(isRepeating ? "REPETICIÓN ACTIVADA" : "REPETICIÓN DESACTIVADA");
+        };
+
+        function toggleLibrary(show) {
+            document.getElementById('library-modal').style.transform = show ? 'translateY(0)' : 'translateY(100%)';
+        }
+
+        document.getElementById('lib-btn').onclick = () => toggleLibrary(true);
+        document.getElementById('close-lib').onclick = () => toggleLibrary(false);
+        document.getElementById('ai-btn').onclick = syncLyricsIA;
+        
+        document.getElementById('next-btn').onclick = () => playAt((currentIndex + 1) % playlist.length);
+        document.getElementById('prev-btn').onclick = () => playAt((currentIndex - 1 + playlist.length) % playlist.length);
+
+        player.onended = () => {
+            if (isRepeating) { player.play(); }
+            else { document.getElementById('next-btn').click(); }
+        };
+
+        function formatTime(s) {
+            const m = Math.floor(s / 60);
+            const r = Math.floor(s % 60);
+            return `${m}:${r.toString().padStart(2, '0')}`;
+        }
+    </script>
+</body>
+</html>
+
